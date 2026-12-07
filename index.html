@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000004" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>The Last Antivirus</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage" aria-label="The Last Antivirus game canvas"></div>
+
+      <!-- Top HUD -->
+      <header class="hud-top" aria-label="Game status">
+        <div class="hud-cluster hud-left">
+          <div class="status-pill">
+            <span id="hud-sector" class="sector-label">SECTOR 01</span>
+            <span id="hud-cured" class="cured-label">1 / 3 CURED</span>
+          </div>
+        </div>
+
+        <div class="hud-center" aria-label="Score">
+          <div id="led-score" class="led-score" role="status" aria-live="off"></div>
+        </div>
+
+        <div class="hud-cluster hud-right">
+          <button id="btn-cam" class="hud-btn" type="button" aria-label="Switch camera view" title="Switch camera (Tab)">
+            CAM
+          </button>
+          <button id="btn-autofire" class="hud-btn" type="button" aria-label="Toggle auto-fire" aria-pressed="false" title="Toggle auto-fire (F)">
+            AUTO
+          </button>
+          <button id="btn-tune" class="hud-btn" type="button" aria-label="Open gameplay tuning sliders" title="Tune gameplay parameters (T)">
+            TUNE
+          </button>
+          <button id="btn-bgm" class="hud-btn active" type="button" aria-label="Toggle 2011 soundtrack" aria-pressed="true" title="Toggle 2011 music (M)">
+            BGM
+          </button>
+          <button id="btn-sfx" class="hud-btn active" type="button" aria-label="Toggle sound effects" aria-pressed="true" title="Toggle sound effects">
+            SFX
+          </button>
+          <button id="btn-pause" class="hud-btn" type="button" aria-label="Pause game" title="Pause (P / Esc)">
+            II
+          </button>
+        </div>
+      </header>
+
+      <!-- Meltdown danger banner -->
+      <div id="meltdown-banner" class="meltdown-banner hidden" role="alert">
+        <span id="meltdown-text">NETWORK MELTDOWN IN 6.0s — CLEANSE ANY NODE!</span>
+        <div class="meltdown-track">
+          <div id="meltdown-fill" class="meltdown-fill"></div>
+        </div>
+      </div>
+
+      <!-- Zoom controls (floating right-edge HUD during play) -->
+      <div id="zoom-controls" class="zoom-controls hidden" role="group" aria-label="Camera zoom">
+        <button id="btn-zoom-in" class="zoom-btn" type="button" aria-label="Zoom in" title="Zoom in (+)">+</button>
+        <button id="btn-zoom-reset" class="zoom-btn zoom-readout" type="button" aria-label="Reset zoom to 100%" title="Reset zoom (0)">100%</button>
+        <button id="btn-zoom-out" class="zoom-btn" type="button" aria-label="Zoom out" title="Zoom out (-)">&minus;</button>
+      </div>
+
+      <!-- Bottom touch controls (visible on coarse pointers / mobile viewports) -->
+      <div id="touch-controls" class="touch-controls hidden" aria-label="Touch controls">
+        <div class="touch-group touch-left">
+          <button id="btn-left" class="arcade-btn" type="button" aria-label="Orbit counter-clockwise">
+            &#9664;
+          </button>
+          <button id="btn-right" class="arcade-btn" type="button" aria-label="Orbit clockwise">
+            &#9654;
+          </button>
+        </div>
+
+        <div class="touch-group touch-right">
+          <button id="btn-jump" class="arcade-btn arcade-btn-jump" type="button" aria-label="Jump to connected node">
+            JUMP
+          </button>
+          <button id="btn-fire" class="arcade-btn arcade-btn-fire" type="button" aria-label="Fire antivirus beam">
+            FIRE
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtle desktop keyboard legend -->
+      <footer id="desktop-hint" class="desktop-hint" aria-hidden="true">
+        <span><kbd>&larr;</kbd><kbd>&rarr;</kbd> / <kbd>A</kbd><kbd>D</kbd> Orbit</span>
+        <span><kbd>Enter</kbd> / Click Shoot</span>
+        <span><kbd>Space</kbd> / Click Node Jump</span>
+        <span><kbd>Tab</kbd> Camera</span>
+        <span><kbd>-</kbd><kbd>+</kbd> / Wheel Zoom</span>
+        <span><kbd>T</kbd> Tune</span>
+        <span><kbd>M</kbd> Music</span>
+      </footer>
+
+      <!-- Title Overlay -->
+      <section id="overlay-title" class="overlay" aria-label="Title screen">
+        <div class="overlay-card title-card">
+          <h1 class="retro-title" data-text="The Last Antivirus">
+            <span class="title-line">The Last</span>
+            <span class="title-line title-main">Antivirus</span>
+          </h1>
+          <p class="subtitle">
+            Orbit infected network nodes, intercept escaping viruses before they spread, and cleanse every machine.
+          </p>
+
+          <div class="mode-tabs" role="tablist" aria-label="Game mode">
+            <button id="tab-campaign" class="mode-tab active" type="button" role="tab" aria-selected="true">
+              SECTORS (1&ndash;8)
+            </button>
+            <button id="tab-endless" class="mode-tab" type="button" role="tab" aria-selected="false">
+              ENDLESS (&infin;)
+            </button>
+          </div>
+
+          <div id="panel-campaign">
+            <div id="sector-picker" class="sector-picker" role="radiogroup" aria-label="Select starting sector"></div>
+          </div>
+
+          <div id="panel-endless" class="endless-panel hidden">
+            <div class="endless-meta">
+              <span id="endless-preview-info" class="endless-preview-info">3 Nodes &middot; 2 Links (Tree)</span>
+              <span id="endless-best" class="endless-best"></span>
+            </div>
+            <div class="wave-picker" role="group" aria-label="Starting endless wave">
+              <button class="sector-chip wave-chip active" data-wave="1" type="button">Wave 1</button>
+              <button class="sector-chip wave-chip" data-wave="3" type="button">Wave 3</button>
+              <button class="sector-chip wave-chip" data-wave="6" type="button">Wave 6</button>
+              <button class="sector-chip wave-chip" data-wave="10" type="button">Wave 10</button>
+              <button class="sector-chip wave-chip" data-wave="15" type="button">Wave 15</button>
+              <button id="btn-reroll-graph" class="sector-chip reroll-chip" type="button" title="Generate another planar graph">
+                &#x21bb; New Graph
+              </button>
+            </div>
+          </div>
+
+          <div class="overlay-actions">
+            <button id="btn-start" class="primary-btn" type="button">START DEFENSE</button>
+            <button id="btn-title-tune" class="secondary-btn" type="button">TUNING</button>
+            <button id="btn-title-about" class="secondary-btn" type="button">ABOUT</button>
+          </div>
+
+          <p class="controls-note">
+            Touch: drag around the ring to orbit &amp; shoot, tap a connected node (or JUMP) to hop.<br />
+            Keyboard: &larr;/&rarr; or A/D to orbit, Enter to fire, Space to jump, Tab camera, &minus;/+ zoom, T tuning.
+          </p>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="overlay-pause" class="overlay hidden" aria-label="Paused">
+        <div class="overlay-card">
+          <h2 class="overlay-heading">PAUSED</h2>
+          <p id="pause-sector-name" class="overlay-sub"></p>
+          <div class="overlay-actions">
+            <button id="btn-resume" class="primary-btn" type="button">RESUME</button>
+            <button id="btn-pause-tune" class="secondary-btn" type="button">TUNING</button>
+            <button id="btn-pause-about" class="secondary-btn" type="button">ABOUT</button>
+            <button id="btn-restart-pause" class="secondary-btn" type="button">RESTART</button>
+            <button id="btn-title-pause" class="secondary-btn" type="button">MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory Overlay -->
+      <section id="overlay-victory" class="overlay hidden" aria-label="Sector cleansed">
+        <div class="overlay-card victory-card">
+          <h2 class="overlay-heading victory-heading">NETWORK CLEANSED</h2>
+          <p id="victory-sector-name" class="overlay-sub"></p>
+          <dl class="stats-grid">
+            <div>
+              <dt>SCORE</dt>
+              <dd id="stat-v-score">0</dd>
+            </div>
+            <div>
+              <dt>VIRUSES PURGED</dt>
+              <dd id="stat-v-kills">0</dd>
+            </div>
+            <div>
+              <dt>TIME</dt>
+              <dd id="stat-v-time">0.0s</dd>
+            </div>
+          </dl>
+          <div class="overlay-actions">
+            <button id="btn-next-sector" class="primary-btn" type="button">NEXT SECTOR</button>
+            <button id="btn-replay-victory" class="secondary-btn" type="button">REPLAY</button>
+            <button id="btn-title-victory" class="secondary-btn" type="button">MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="overlay-gameover" class="overlay hidden" aria-label="Network meltdown">
+        <div class="overlay-card danger-card">
+          <h2 class="overlay-heading danger-heading">SYSTEM MELTDOWN</h2>
+          <p class="overlay-sub">Every node reached critical viral saturation.</p>
+          <dl class="stats-grid">
+            <div>
+              <dt>FINAL SCORE</dt>
+              <dd id="stat-g-score">0</dd>
+            </div>
+            <div>
+              <dt>VIRUSES PURGED</dt>
+              <dd id="stat-g-kills">0</dd>
+            </div>
+          </dl>
+          <div class="overlay-actions">
+            <button id="btn-retry" class="primary-btn danger-btn" type="button">RETRY</button>
+            <button id="btn-over-tune" class="secondary-btn" type="button">TUNING</button>
+            <button id="btn-title-over" class="secondary-btn" type="button">MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Native Modal Tuning Dialog -->
+      <dialog id="tuning-dialog" class="tuning-dialog" aria-labelledby="tuning-title" closedby="any">
+        <div class="tuning-header">
+          <div>
+            <h1 id="tuning-title" class="tuning-title">GAMEPLAY TUNING</h1>
+            <p class="tuning-lead">Changes apply live and save automatically in your browser.</p>
+          </div>
+          <form method="dialog">
+            <button class="dialog-close-btn" type="submit" value="close" aria-label="Close tuning dialog">&times;</button>
+          </form>
+        </div>
+
+        <div class="preset-bar" role="group" aria-label="Difficulty presets">
+          <button class="preset-chip" data-preset="chill" type="button">Chill</button>
+          <button class="preset-chip" data-preset="balanced" type="button">Balanced</button>
+          <button class="preset-chip" data-preset="arcade" type="button">Arcade</button>
+          <button class="preset-chip" data-preset="chaos" type="button">Chaos</button>
+        </div>
+
+        <div class="tuning-body">
+          <section class="tuning-group">
+            <h2 class="tuning-group-title group-magenta">Magenta orb viruses</h2>
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="tune-orb-interval">Spawn interval</label>
+                <output id="val-orb-interval" for="tune-orb-interval">2.8s</output>
+              </div>
+              <input class="neon-slider slider-magenta" id="tune-orb-interval" type="range" min="0.6" max="8.0" step="0.2" value="2.8" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="tune-orb-speed">Movement speed</label>
+                <output id="val-orb-speed" for="tune-orb-speed">2.0 u/s</output>
+              </div>
+              <input class="neon-slider slider-magenta" id="tune-orb-speed" type="range" min="0.6" max="5.5" step="0.1" value="2.0" />
+            </div>
+          </section>
+
+          <section class="tuning-group">
+            <h2 class="tuning-group-title group-cyan">Cyan cube viruses</h2>
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="tune-cube-interval">Spawn interval</label>
+                <output id="val-cube-interval" for="tune-cube-interval">3.6s</output>
+              </div>
+              <input class="neon-slider slider-cyan" id="tune-cube-interval" type="range" min="0.6" max="8.0" step="0.2" value="3.6" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="tune-cube-speed">Movement speed</label>
+                <output id="val-cube-speed" for="tune-cube-speed">1.6 u/s</output>
+              </div>
+              <input class="neon-slider slider-cyan" id="tune-cube-speed" type="range" min="0.6" max="5.5" step="0.1" value="1.55" />
+            </div>
+          </section>
+
+          <section class="tuning-group">
+            <h2 class="tuning-group-title group-green">Antivirus &amp; cleansing</h2>
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="tune-shots-cleanse">Shots to cleanse a core</label>
+                <output id="val-shots-cleanse" for="tune-shots-cleanse">28 shots</output>
+              </div>
+              <input class="neon-slider slider-green" id="tune-shots-cleanse" type="range" min="10" max="100" step="2" value="28" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="tune-fire-rate">Fire rate</label>
+                <output id="val-fire-rate" for="tune-fire-rate">16 /s</output>
+              </div>
+              <input class="neon-slider slider-green" id="tune-fire-rate" type="range" min="6" max="28" step="1" value="16" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="tune-orbit-speed">Orbit speed</label>
+                <output id="val-orbit-speed" for="tune-orbit-speed">32</output>
+              </div>
+              <input class="neon-slider slider-green" id="tune-orbit-speed" type="range" min="16" max="52" step="2" value="32" />
+            </div>
+          </section>
+
+          <section class="tuning-group">
+            <h2 class="tuning-group-title group-amber">Infection spread</h2>
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="tune-spread-chance">Escape spread chance</label>
+                <output id="val-spread-chance" for="tune-spread-chance">35%</output>
+              </div>
+              <input class="neon-slider slider-amber" id="tune-spread-chance" type="range" min="0" max="100" step="5" value="35" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="tune-spread-amount">Infection per escaped pulse</label>
+                <output id="val-spread-amount" for="tune-spread-amount">8%</output>
+              </div>
+              <input class="neon-slider slider-amber" id="tune-spread-amount" type="range" min="2" max="25" step="1" value="8" />
+            </div>
+          </section>
+        </div>
+
+        <div class="tuning-footer">
+          <button id="btn-tune-reset" class="secondary-btn" type="button">RESET DEFAULTS</button>
+          <form method="dialog">
+            <button class="primary-btn" type="submit" value="done" autofocus>DONE</button>
+          </form>
+        </div>
+      </dialog>
+
+      <!-- Native Modal About Dialog -->
+      <dialog id="about-dialog" class="tuning-dialog about-dialog" aria-labelledby="about-title" closedby="any">
+        <div class="tuning-header">
+          <div>
+            <h1 id="about-title" class="tuning-title">ABOUT THE LAST ANTIVIRUS</h1>
+            <p class="tuning-lead">Originally built at the 2011 Caracas Game Jam, reborn in WebGL.</p>
+          </div>
+          <form method="dialog">
+            <button class="dialog-close-btn" type="submit" value="close" aria-label="Close about dialog">&times;</button>
+          </form>
+        </div>
+
+        <div class="tuning-body about-body">
+          <p class="about-blurb">
+            Defend interconnected network nodes from spreading viruses by orbiting each machine,
+            intercepting viral waves before they escape, and cleansing every infected core.
+          </p>
+
+          <section class="tuning-group">
+            <h2 class="tuning-group-title group-green">Created by</h2>
+            <ul class="credits-list">
+              <li>
+                <span class="credit-name">Manuel G&oacute;mez</span>
+                <a class="credit-link" href="https://github.com/mgomezch" target="_blank" rel="noopener noreferrer">@mgomezch</a>
+              </li>
+              <li>
+                <span class="credit-name">Ricardo Monascal</span>
+                <a class="credit-link" href="https://github.com/rmonascal" target="_blank" rel="noopener noreferrer">@rmonascal</a>
+              </li>
+              <li>
+                <span class="credit-name">Jorge Palacios</span>
+                <a class="credit-link" href="https://github.com/pctroll" target="_blank" rel="noopener noreferrer">@pctroll</a>
+              </li>
+            </ul>
+          </section>
+
+          <section class="tuning-group about-legal">
+            <h2 class="tuning-group-title group-cyan">Copyright &amp; license</h2>
+            <p class="legal-line">
+              Copyright &copy; 2011&ndash;2026 Manuel G&oacute;mez, Ricardo Monascal, and Jorge Palacios.
+            </p>
+            <p class="legal-line">
+              Free software released under the
+              <a class="credit-link" href="https://github.com/mgomezch/tlav/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GNU General Public License v3.0 (GPL-3.0)</a>.
+              Source code on
+              <a class="credit-link" href="https://github.com/mgomezch/tlav" target="_blank" rel="noopener noreferrer">github.com/mgomezch/tlav</a>.
+            </p>
+          </section>
+        </div>
+
+        <div class="tuning-footer about-footer">
+          <form method="dialog">
+            <button class="primary-btn" type="submit" value="done" autofocus>CLOSE</button>
+          </form>
+        </div>
+      </dialog>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
